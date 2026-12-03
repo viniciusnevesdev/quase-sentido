@@ -40,26 +40,6 @@ function componentes(d,r){
  ],r);
  return {forma,proc,produtos,p};
 }
-// The exact literals remain unchanged even when the subject moves within the caption.
-// Do not make every missing field a standardized suffix. Insert at sentence
-// boundaries, protecting the original literals and avoiding false attribution.
-function termos(d,body,r){
- const faltam=[...new Set([...d.palavras,...d.obrigatorios])].filter(v=>!incluiLiteral(body,v));
- if(!faltam.length)return body;
- const frases=faltam.filter(v=>/[.!?…]$/u.test(v)||v.split(/\s+/u).length>=4);
- const outros=faltam.filter(v=>!frases.includes(v));
- const partes=body.match(/[^.!?…]+[.!?…]+(?:["”’])?|[^.!?…]+$/gu)?.map(x=>x.trim()).filter(Boolean)??[body];
- // Keep contiguous literal content intact. Candidate validation rejects splits.
- const inserir=x=>{const slots=Array.from({length:partes.length+1},(_,i)=>i);const pos=pick(slots,r);partes.splice(pos,0,x)};
- for(const v of frases)inserir(fim(v));
- for(const v of outros){
-  if(partes.some(x=>incluiLiteral(x,v)))continue;
-  const nail=/^(?:unha )?(?:quadrada|amendoada|oval|redonda|bailarina|stiletto) com esfumado$/iu.test(v);
-  const frase=nail?pick(['Pra situar a questão, '+v+'.','E por falar em formato, '+v+'.','O detalhe que faltava contar é que ficou '+v+'.'],r):pick(['Sobre '+v+', também tem essa questão.','Tem ainda a questão de '+v+'.','Quanto a '+v+', fica o registro.','Cabe mencionar '+v+'.','Outro detalhe: '+v+'.'],r);
-  inserir(frase);
- }
- return junta(partes);
-}
 // Carefully paired facts/ideas. The speaker does not claim a particular person selected
 // the shape or that a product has properties merely because its name contains a word.
 export function planosCompostos(d){
@@ -254,7 +234,6 @@ export function compor(d,h,p,r){
   }
  }
  if(d.textoBase)body=junta(fim(d.textoBase),body);
- body=termos(d,body,r);
  const texto=encerrar(body,d);
  return {texto,abertura:d.textoBase?'texto_base':abertura,integracao,ordemFatos:ordem.join('>'),composicao:(d.textoBase?'base:':'')+abertura+':'+ordem.join('>')};
 }

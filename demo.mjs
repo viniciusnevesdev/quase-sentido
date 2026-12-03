@@ -31,7 +31,7 @@ function entrada(){
   const modo=el('modo').value;
   const d={modo,nexo:el('nexo').value,extensao:el('ext').value,
     obrigatorios:linhas('termos'),mencoes:linhas('mencoes')};
-  if(modo==='profissional'){Object.assign(d,{procedimento:el('proc').value,formato:el('shape').value,produtos:[...el('prod').querySelectorAll(':checked')].map(x=>x.value)});d.obrigatorios=[...new Set([...d.obrigatorios,...['cor','efeito','acabamento'].map(id=>el(id).value.trim()).filter(Boolean)])];}
+  if(modo==='profissional'){Object.assign(d,{procedimento:el('proc').value,formato:el('shape').value,produtos:[...el('prod').querySelectorAll(':checked')].map(x=>x.value)});for(const k of ['cor','efeito','acabamento'])d[k]=el(k).value.trim();d.obrigatorios=[...new Set([...d.obrigatorios,...['cor','efeito','acabamento'].map(k=>d[k]).filter(Boolean)])];}
   if(el('entrada').value==='textoBase')d.textoBase=el('contexto').value;
   else d.palavras=linhas('contexto');
   return d;
@@ -71,10 +71,27 @@ el('f').onsubmit=async e=>{
           await navigator.clipboard.writeText(x.texto);status('Opção '+(i+1)+' copiada.');
         }catch(e){status(e.message);}
       };
-      card.append(title,out,copy);return card;
+      const avaliar=document.createElement('details');
+      const abrir=document.createElement('summary');abrir.textContent='Avaliar';
+      const rotulo=document.createElement('label');rotulo.htmlFor='corrigir'+(i+1);rotulo.textContent='Como você escreveria?';
+      const ed=document.createElement('textarea');ed.id=rotulo.htmlFor;ed.rows=5;ed.value=x.texto;
+      const rotObs=document.createElement('label');rotObs.htmlFor='observacao'+(i+1);rotObs.textContent='Observação (opcional)';
+      const obs=document.createElement('textarea');obs.id=rotObs.htmlFor;obs.rows=2;
+      const enviar=document.createElement('button');enviar.type='button';enviar.className='secondary';enviar.textContent='Copiar avaliação completa';
+      const id=globalThis.crypto?.randomUUID?.()??Date.now()+'-'+i;
+      const geradoEm=new Date().toISOString();
+      const entradaOriginal=structuredClone(d);
+      enviar.onclick=async()=>{
+        if(!ed.value.trim()){status('Escreva a versão corrigida.');return}
+        const pacote={schema:'quase-sentido.avaliacao.v1',id,geradoEm,avaliadoEm:new Date().toISOString(),projeto:'Quase Sentido',motor:x.versao,pwa:'0.1.2',opcao:i+1,entrada:entradaOriginal,original:x.texto,corrigido:ed.value,observacao:obs.value,metadados:{ideia:x.ideia,estrutura:x.estrutura,mecanismos:x.mecanismos,regras:x.regras,composicao:x.composicao,abertura:x.abertura,ramo:x.ramo,termosSemAssociacao:x.termosSemAssociacao??[]},protocolo:'Analisar conforme a Matriz Quase Sentido vigente. Preservar original e parâmetros, distinguir preferência de defeito, identificar regra e mecanismo causais, propor correção geral, validar regressões, registrar aprovação e implementação separadamente. Não assumir que toda correção é regra universal; não publicar dados da avaliação.'};
+        try{await navigator.clipboard.writeText(JSON.stringify(pacote,null,2));status('Avaliação completa copiada. Envie ao chat do projeto.')}catch(e){status(e.message)}
+      };
+      avaliar.append(abrir,rotulo,ed,rotObs,obs,enviar);
+      card.append(title,out,copy,avaliar);return card;
     });
     el('resultados').replaceChildren(...cards);el('gerar').textContent='Gerar 3 novas legendas';
-    status(r.some(x=>x.repetido)?'Alguma opção já apareceu no histórico.':'');
+    const sem=[...new Set(r.flatMap(x=>x.termosSemAssociacao??[]))];
+    status([r.some(x=>x.repetido)?'Alguma opção já apareceu no histórico.':'',sem.length?'Associação específica ainda não cadastrada: '+sem.join(', ')+'.':''].filter(Boolean).join(' '));
     el('resultados').dataset.preparado=String(entrega.preparado);el('resultados').dataset.latencia=String(Math.round(performance.now()-inicio));preparar();
   }catch(e){if(rev===revisao)status(e.message);}
   finally{el('gerar').disabled=false;}

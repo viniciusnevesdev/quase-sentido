@@ -3,10 +3,11 @@ import {unir,fim} from './contextos.mjs';
 import {planos} from './profissional-050.mjs';
 import {extras} from './repertorio-extra-050.mjs';
 import {planosCompostos,humorComposto,compor} from './composicao-051.mjs';
+import {temAncoras,gerarAncorado} from './ancoras-053.mjs';
 import {gerar as anterior} from './motor-040.mjs';
 export {validar,pontuacaoValida,EntradaInvalida} from './entrada.mjs';
 export {MECANISMOS} from './gramatica.mjs';
-export const VERSION='0.5.2';
+export const VERSION='0.5.3';
 export const NEXOS=['com_nexo','medio','quase_sem_nexo'];
 const niveis={com_nexo:1,medio:3,quase_sem_nexo:5};
 const k=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase('pt-BR').trim();
@@ -20,7 +21,8 @@ function contexto(input){
  const nexo=input?.nexo;
  if(nexo!==undefined&&!NEXOS.includes(nexo))throw new EntradaInvalida('nexo','Escolha um dos três níveis de nexo.');
  const d=preparar(input);
- return {...d,nexo:nexo??(d.intensidade<=2?'com_nexo':d.intensidade<=3?'medio':'quase_sem_nexo'),intensidade:nexo===undefined?d.intensidade:niveis[nexo]};
+ const atributos=Object.fromEntries(['cor','efeito','acabamento'].filter(k=>typeof input[k]==='string'&&d.obrigatorios.includes(input[k].trim())).map(k=>[k,input[k].trim()]));
+ return {...d,atributos,nexo:nexo??(d.intensidade<=2?'com_nexo':d.intensidade<=3?'medio':'quase_sem_nexo'),intensidade:nexo===undefined?d.intensidade:niveis[nexo]};
 }
 // Raciocínios autônomos, com remate semântico. Não são cópias das favoritas.
 const especiais={
@@ -120,6 +122,23 @@ function escolher(d,opcoes){
  const {seed,anteriores=[],historico=[]}=opcoes;
  if(!Array.isArray(anteriores)||!Array.isArray(historico))throw new EntradaInvalida('historico','Informe listas de histórico.');
  const r=aleatorio(seed);
+ if(temAncoras(d)&&!opcoes.semAncoras){
+  const novo=gerarAncorado(d,r,opcoes,VERSION);
+  // Retain earlier genuinely grounded plans, never the deleted append-only fallback.
+  // For a familiar single professional concept, this preserves the tested repertoire.
+  const livres=[...new Set([...d.palavras,...d.obrigatorios])];
+  const conhecidos=new Set(['brilho','naturalidade','minimalismo','acabamento','transparencia','nude','gel']);
+  if(d.modo==='profissional'&&livres.length&&livres.every(v=>conhecidos.has(k(v)))){
+   try{
+    const antigo=escolher(d,{...opcoes,semAncoras:true,seed:Math.floor(r()*4294967296)});
+    const finais=opcoes.resultadosLote??[];
+    const novoRep=finais.some(x=>fecho(x.texto)===fecho(novo.texto));
+    const antRep=finais.some(x=>fecho(x.texto)===fecho(antigo.texto));
+    if(!antigo.repetido&&!antRep&&(novo.repetido||novoRep||r()<.55))return antigo;
+   }catch(e){if(!(e instanceof EntradaInvalida))throw e;}
+  }
+  return novo;
+ }
  if(d.modo!=='profissional'){
   const {nexo,...entrada}=d;
   // Modos secundários mantêm o motor anterior; usam os níveis equivalentes de intensidade.
@@ -148,7 +167,7 @@ function escolher(d,opcoes){
   const h=p.composto?humorComposto(p,d,r):humorDoPlano(p,d,r);
   const comp=compor(d,h,p,r),texto=comp.texto;
   if(!verificar(texto,d).ok)continue;
-  const c={...comp,...h,ideia:p.ideia,foco:p.tema,nexo:d.nexo,contextual:true,origem:'relacao_profissional',versao:VERSION,ramo:'profissional_052',repetido:vistos.has(texto)};
+  const c={...comp,...h,ideia:p.ideia,foco:p.tema,nexo:d.nexo,contextual:true,origem:'relacao_profissional',versao:VERSION,ramo:'profissional_053',repetido:vistos.has(texto)};
   let s=(p.forte?1.8:0)+(p.composto?2.4:0)+(comp.integracao?0.8:0)+Math.min(7,-Math.log(-Math.log(Math.max(r(),1e-12)))*1.2);
   if(c.repetido)s-=10000;
   if(opcoes.aberturasLote?.includes(c.abertura))s-=20;
