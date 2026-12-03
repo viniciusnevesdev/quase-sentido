@@ -10,7 +10,7 @@ const bank=[
  ['natural',/^(?:natural|naturais|aspecto (?:mais )?natural|unhas? natur(?:al|ais)|naturalidade)$/i,(v,r)=>{
  const assunto=key(v)==='natural'?'um aspecto '+v:key(v)==='naturalidade'?v:key(v)==='naturais'?'coisas '+v:v;
  const alimento=pick(['um suco de laranja','uma salada de frutas','um tomate com um salzinho','uma manga bem madura','um abacaxi geladinho'],r);
- const prato=pick(['frutas e legumes','um monte de coisa que tem na feira','uma salada bem feita','as coisas que a natureza entrega sem precisar de embalagem'],r);
+ const prato=pick(['frutas e legumes','um monte de coisa que tem na feira','uma salada bem feita','coisas que a natureza entrega sem precisar de embalagem'],r);
  return [
  ['Essa ideia de '+assunto+' já me faz pensar em frutas, legumes, um suco de laranja. Tudo que é natural tem lá seu valor.','Agora, se eu sou tão natural assim, já é outra conversa.','VIVA AO NATURAL!'],
  ['O interessante de '+assunto+' é que parece uma coisa que aconteceu naturalmente, mesmo quando dá trabalho pra chegar nela.','Se fosse só esperar a natureza agir, ia ser uma beleza.','Mas acho melhor não esperar.'],
