@@ -6,7 +6,7 @@ import {planosCompostos,humorComposto,compor} from './composicao-051.mjs';
 import {gerar as anterior} from './motor-040.mjs';
 export {validar,pontuacaoValida,EntradaInvalida} from './entrada.mjs';
 export {MECANISMOS} from './gramatica.mjs';
-export const VERSION='0.5.1';
+export const VERSION='0.5.2';
 export const NEXOS=['com_nexo','medio','quase_sem_nexo'];
 const niveis={com_nexo:1,medio:3,quase_sem_nexo:5};
 const k=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase('pt-BR').trim();
@@ -105,6 +105,12 @@ function humorDoPlano(p,d,r){
  }
  blocos=[...new Set(blocos)];return {humor:blocos,estrutura,mecanismos:[p.m],regras:blocos.map((_,i)=>estrutura+':'+i)};
 }
+// Compare the actual prose ending, excluding the mandatory mentions.
+const fecho=s=>s.replace(/\n\n(?:@[\w.]+\s*)+$/u,'').trim().split(/(?<=[.!?…])\s+/u).at(-1)?.normalize('NFC').toLocaleLowerCase('pt-BR')??'';
+function posicoes(texto,d){
+ const corpo=texto.replace(/\n\n(?:@[\w.]+\s*)+$/u,'').trim();
+ return [...new Set([d.formato,d.procedimento,...d.produtos,...d.palavras,...d.obrigatorios].filter(Boolean))].map(v=>[v,Math.min(2,Math.floor(3*Math.max(0,corpo.indexOf(v))/Math.max(1,corpo.length)))]);
+}
 const vocab=s=>new Set(k(s).match(/[\p{L}\p{N}]+/gu)||[]);
 function similar(a,b){
  let n=0;for(const x of a)if(b.has(x))n++;
@@ -142,10 +148,18 @@ function escolher(d,opcoes){
   const h=p.composto?humorComposto(p,d,r):humorDoPlano(p,d,r);
   const comp=compor(d,h,p,r),texto=comp.texto;
   if(!verificar(texto,d).ok)continue;
-  const c={...comp,...h,ideia:p.ideia,foco:p.tema,nexo:d.nexo,contextual:true,origem:'relacao_profissional',versao:VERSION,ramo:'profissional_051',repetido:vistos.has(texto)};
+  const c={...comp,...h,ideia:p.ideia,foco:p.tema,nexo:d.nexo,contextual:true,origem:'relacao_profissional',versao:VERSION,ramo:'profissional_052',repetido:vistos.has(texto)};
   let s=(p.forte?1.8:0)+(p.composto?2.4:0)+(comp.integracao?0.8:0)+Math.min(7,-Math.log(-Math.log(Math.max(r(),1e-12)))*1.2);
   if(c.repetido)s-=10000;
   if(opcoes.aberturasLote?.includes(c.abertura))s-=20;
+  const lote=opcoes.resultadosLote??[];
+  const fimAtual=fecho(texto),pos=posicoes(texto,d);
+  if(lote.some(a=>fecho(a.texto)===fimAtual))s-=200;
+  for(const a of lote){
+   const anterior=new Map(posicoes(a.texto,d));
+   const iguais=pos.filter(([v,i])=>anterior.get(v)===i).length;
+   if(pos.length)s-=7*iguais/pos.length;
+  }
   s-=(pesoIdeia.get(c.ideia)||0)+(pesoFoco.get(c.foco)||0)+(pesoAbertura.get(c.abertura)||0)+(pesoComposicao.get(c.composicao)||0)+penalidade(h.humor[0]);
   if(s>nota){nota=s;melhor=c;}
  }
@@ -158,8 +172,8 @@ export function gerarVariacoes(input,opcoes={}){
  const d=contexto(input),h=[...(opcoes.historico??[])],a=[...(opcoes.anteriores??[])],resultados=[];
  const r=aleatorio(opcoes.seed);
  for(let i=0;i<3;i++){
-  let out=escolher(d,{...opcoes,seed:Math.floor(r()*4294967296),historico:h,anteriores:a,aberturasLote:resultados.map(x=>x.abertura)});
-  for(let j=0;j<12&&resultados.some(x=>x.texto===out.texto);j++)out=escolher(d,{...opcoes,seed:Math.floor(r()*4294967296),historico:h,anteriores:a,aberturasLote:resultados.map(x=>x.abertura)});
+  let out=escolher(d,{...opcoes,seed:Math.floor(r()*4294967296),historico:h,anteriores:a,aberturasLote:resultados.map(x=>x.abertura),resultadosLote:resultados});
+  for(let j=0;j<12&&resultados.some(x=>x.texto===out.texto);j++)out=escolher(d,{...opcoes,seed:Math.floor(r()*4294967296),historico:h,anteriores:a,aberturasLote:resultados.map(x=>x.abertura),resultadosLote:resultados});
   if(resultados.some(x=>x.texto===out.texto))throw new EntradaInvalida('resultado','O repertório atual não conseguiu produzir três alternativas distintas.');
   resultados.push(out);h.push(out);a.push(out.texto);
  }

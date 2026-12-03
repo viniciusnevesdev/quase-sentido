@@ -41,13 +41,24 @@ function componentes(d,r){
  return {forma,proc,produtos,p};
 }
 // The exact literals remain unchanged even when the subject moves within the caption.
-function termos(d,h,tema,body){
+// Do not make every missing field a standardized suffix. Insert at sentence
+// boundaries, protecting the original literals and avoiding false attribution.
+function termos(d,body,r){
  const faltam=[...new Set([...d.palavras,...d.obrigatorios])].filter(v=>!incluiLiteral(body,v));
+ if(!faltam.length)return body;
  const frases=faltam.filter(v=>/[.!?…]$/u.test(v)||v.split(/\s+/u).length>=4);
  const outros=faltam.filter(v=>!frases.includes(v));
- const foco=outros.filter(v=>deaccent(v)===tema);
- const resto=outros.filter(v=>!foco.includes(v));
- return {frases:frases.map(fim),foco:foco.length?'Sobre '+unir(foco)+':':null,resto:resto.length?'Também vale mencionar: '+unir(resto)+'.':null};
+ const partes=body.match(/[^.!?…]+[.!?…]+(?:["”’])?|[^.!?…]+$/gu)?.map(x=>x.trim()).filter(Boolean)??[body];
+ // Keep contiguous literal content intact. Candidate validation rejects splits.
+ const inserir=x=>{const slots=Array.from({length:partes.length+1},(_,i)=>i);const pos=pick(slots,r);partes.splice(pos,0,x)};
+ for(const v of frases)inserir(fim(v));
+ for(const v of outros){
+  if(partes.some(x=>incluiLiteral(x,v)))continue;
+  const nail=/^(?:unha )?(?:quadrada|amendoada|oval|redonda|bailarina|stiletto) com esfumado$/iu.test(v);
+  const frase=nail?pick(['Pra situar a questão, '+v+'.','E por falar em formato, '+v+'.','O detalhe que faltava contar é que ficou '+v+'.'],r):pick(['Sobre '+v+', também tem essa questão.','Tem ainda a questão de '+v+'.','Quanto a '+v+', fica o registro.','Cabe mencionar '+v+'.','Outro detalhe: '+v+'.'],r);
+  inserir(frase);
+ }
+ return junta(partes);
 }
 // Carefully paired facts/ideas. The speaker does not claim a particular person selected
 // the shape or that a product has properties merely because its name contains a word.
@@ -57,6 +68,15 @@ export function planosCompostos(d){
  const sf=deaccent(f),nude=d.produtos.some(x=>['nude','esmalte nude','esmalte em gel nude'].includes(deaccent(x)));
  const a=[];
  const add=(id,m,tema,curta,media,longa,ordem,abertura)=>a.push({id,ideia:'composicao:'+id,m,tema,curta,media,longa,ordem,abertura,forte:true,composto:true});
+ // A supplied combined shape/effect can support a direct contrast without
+ // inventing colours or claims about the client. The exact text is preserved.
+ const esfumado=[...d.palavras,...d.obrigatorios].find(v=>/^(?:unha )?quadrada com esfumado$/iu.test(v));
+ if(esfumado){
+  const v=esfumado;
+  add('esfumado_limites','contraste','quadrado','É curioso essa questão dos limites. Uma unha '+(v.startsWith('unha ')?v.slice(5):v)+' pode ter cantos definidos e deixar a cor sem saber direito onde uma acaba e a outra começa.','A geometria resolveu a parte dos cantos. A cor pode cuidar da parte dela.','Cada uma com os seus limites, quando for o caso de ter limite. ',[],'humor');
+  add('esfumado_cantos','personificacao','quadrado','O quadrado é bem decidido quanto aos cantos. Aqui ficou '+v+'. A transição da cor não precisa ser tão decidida quanto a geometria.','De certa forma, cada coisa ficou responsável por uma parte.','E a cor não precisa fazer um curso de geometria por causa disso.',[],'forma');
+  add('esfumado_fecho','ressalva','quadrado','O interessante de fazer uma coisa com cantos é que os cantos podem continuar bem definidos sem exigir a mesma coisa da cor.','O esfumado não precisa ter a mesma opinião do quadrado.','Por isso achei interessante essa combinação: '+v+'.',[],'humor');
+ }
  if(validF){
   add('autoria_formato','falsa_explicacao',sf,
    'O formato escolhido foi '+f+'. Agora, quem teve a ideia de escolher esse formato é uma questão que não interfere muito no fato de ele ter sido escolhido.',
@@ -234,9 +254,7 @@ export function compor(d,h,p,r){
   }
  }
  if(d.textoBase)body=junta(fim(d.textoBase),body);
- const extra=termos(d,h,p.tema,body);
- if(extra.foco)body=junta(extra.foco+' '+body,extra.frases,extra.resto);
- else body=junta(body,extra.frases,extra.resto);
+ body=termos(d,body,r);
  const texto=encerrar(body,d);
  return {texto,abertura:d.textoBase?'texto_base':abertura,integracao,ordemFatos:ordem.join('>'),composicao:(d.textoBase?'base:':'')+abertura+':'+ordem.join('>')};
 }
