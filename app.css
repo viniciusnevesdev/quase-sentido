@@ -33,3 +33,15 @@ input[type=checkbox]{width:20px;height:20px;min-height:0;flex-shrink:0;accent-co
 .estilo-previa{display:flex;height:var(--estilo-barra);border-radius:999px;overflow:hidden;gap:0}
 #estiloPseudo{background:var(--estilo-pseudo);width:50%}
 #estiloDevaneio{background:var(--estilo-devaneio);flex:1}
+
+/* Glossário compacto, fechado por padrão, sem interferir na geração. */
+.glossario{min-width:0;color:var(--text-muted)}
+.glossario>summary{font-weight:500;justify-content:center;color:var(--text-muted);text-decoration:underline;text-underline-offset:3px}
+.glossario-conteudo{padding:var(--gap-secoes);border:1px solid var(--border);border-radius:var(--raio-painel);background:var(--surface-card);color:var(--text)}
+.glossario h2{font-size:.875rem;margin:0 0 var(--gap-controles);font-weight:700}
+.glossario section+section{border-top:1px solid var(--border);padding-top:var(--gap-secoes)}
+.glossario dl{margin:0;font-size:.875rem}
+.glossario dt{font-weight:600;margin-top:var(--gap-controles)}
+.glossario dd{margin:0 0 var(--gap-secoes);overflow-wrap:anywhere}
+.glossario dd:last-child{margin-bottom:0}
+.glossario-exemplo{font-size:.8125rem;color:var(--text-muted);margin-top:4px}
