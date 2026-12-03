@@ -1,0 +1,4 @@
+teste-mvp.mjs
+teste-mvp.log
+*.local
+.env*

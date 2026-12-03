@@ -1,0 +1,114 @@
+/* MODELO MESTRE UNIVERSAL v0.0.3 — PALETA GLOBAL OFICIAL (pedido explícito do usuário).
+   Cores semânticas-base OBRIGATÓRIAS para TODOS os apps visuais/PWAs.
+   NÃO mudar valores em apps particulares, exceto por autorização EXPLÍCITA do usuário,
+   registrada como exceção daquele projeto. Exceção NÃO altera o padrão universal.
+
+   Tema principal --color-primary: SEM VALOR PREDEFINIDO; configurar em cada app.
+   O par --on-primary também exige seleção/contraste no projeto.
+
+   Fonte única da verdade: TOKENS_DESIGN.css ou arquivo efetivo de tokens que o
+   projeto adote formalmente; não criar um segundo :root conflitante.
+
+   Semântica: danger=apagar/remover; success=positivo/concluído;
+   warning=alerta; info=informação; action-add=criar/adicionar.
+   A paleta mantém os mesmos HEX nos temas claro e escuro; superfícies,
+   transparências e texto de suporte se adaptam conforme o sistema.
+*/
+
+:root {
+  color-scheme: light dark;
+
+  /* Cores semânticas oficiais, HEX imutáveis sem aprovação do usuário */
+  --color-danger: #E22400;
+  --color-success: #34C759;
+  --color-warning: #FFB501;
+  --color-info: #0189FB;
+  --action-add: #30BCFF;
+
+  /* Tema principal: intencionalmente SEM valor predefinido.
+     TODO APP VISUAL DEVE DEFINIR, após escolha do usuário:
+        --color-primary: <cor_escolhida_no_projeto>;
+        --on-primary: <cor_de_texto_com_contraste>;
+     Jamais inferir --color-primary a partir das outras cinco cores. */
+
+  /* Texto/ícone SOBRE fundo sólido das cores oficiais (verificado WCAG 4.5:1) */
+  --on-danger: #FFFFFF;
+  --on-success: #000000;
+  --on-warning: #000000;
+  --on-info: #000000;
+  --on-action-add: #000000;
+
+  /* Neutros para tema claro */
+  --surface: #fbfafd;
+  --surface-card: #ffffff;
+  --surface-soft: rgb(69 83 121 / 8%);
+  --text: #182033;
+  --text-muted: #4b5568;
+  --border: rgb(39 50 75 / 24%);
+  --focus-ring: var(--color-info);
+
+  /* Evitar versões arbitrárias dos HEX: usar transparência dos tokens-base */
+  --tint-danger: color-mix(in srgb, var(--color-danger) 12%, transparent);
+  --tint-success: color-mix(in srgb, var(--color-success) 12%, transparent);
+  --tint-warning: color-mix(in srgb, var(--color-warning) 12%, transparent);
+  --tint-info: color-mix(in srgb, var(--color-info) 12%, transparent);
+  --tint-add: color-mix(in srgb, var(--action-add) 12%, transparent);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    /* Cores semânticas continuam as mesmas — NÃO redefinir os 5 HEX acima. */
+    --surface: #11151f;
+    --surface-card: #1a2030;
+    --surface-soft: rgb(255 255 255 / 6%);
+    --text: #f1f3fa;
+    --text-muted: #b8c1d4;
+    --border: rgb(225 232 245 / 25%);
+    --focus-ring: var(--color-info);
+
+    --tint-danger: color-mix(in srgb, var(--color-danger) 16%, transparent);
+    --tint-success: color-mix(in srgb, var(--color-success) 15%, transparent);
+    --tint-warning: color-mix(in srgb, var(--color-warning) 14%, transparent);
+    --tint-info: color-mix(in srgb, var(--color-info) 15%, transparent);
+    --tint-add: color-mix(in srgb, var(--action-add) 15%, transparent);
+  }
+}
+
+/* Exemplo de componente: .button--danger {
+     background: var(--color-danger); color: var(--on-danger);
+   }
+   .button--add { background: var(--action-add); color: var(--on-action-add); }
+
+   Os tokens semânticos puros podem NÃO ter contraste como TEXTO sobre
+   superfícies brancas/escuras. Para textos, usar --text e o fundo semântico,
+   ou outro tratamento de legibilidade aprovado, sem mudar o HEX-base.
+   Testar especialmente vidro/transparência e modo escuro.
+*/
+
+/* MMU V0.0.14 — LAYOUT E DENSIDADE (POLÍTICA APROVADA)
+   MODO padrão: COMPACTA; opcional por seção: EQUILIBRADA para textos extensos e
+   controles complexos. Componente pai define gap e geometria dos filhos; irmãos
+   da mesma variante compartilham o mesmo conjunto de tokens de dimensão.
+
+   Em cada projeto, declarar na fonte CANÔNICA de tokens nomes como:
+     --gap-controles, --gap-secoes, --controle-altura-min,
+     --controle-padding, --raio-controle.
+   Depois usar var(--...) no CSS dos componentes e sobrescrever via
+   [data-density="equilibrada"] quando necessário.
+
+   ATENÇÃO: nenhum tamanho numérico foi homologado nesta versão. Não definir
+   valores aqui por suposição; usar protótipos/ensaios e pedir aprovação.
+   Ver ARQUITETURA_DE_COMPONENTES.md e DENSIDADE_VISUAL.md.
+*/
+
+/* MVP: tema neutro provisório; dimensões experimentais aguardam aprovação. */
+:root {
+ --color-primary: var(--text);
+ --on-primary: var(--surface-card);
+ --gap-controles: 8px;
+ --gap-secoes: 12px;
+ --controle-altura-min: 44px;
+ --controle-padding: 10px 12px;
+ --raio-controle: 12px;
+ --raio-painel: 18px;
+}
