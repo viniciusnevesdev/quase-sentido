@@ -112,3 +112,11 @@
  --raio-controle: 12px;
  --raio-painel: 18px;
 }
+
+/* Prévia cromática do estilo, conforme protótipo aprovado. Não são cores semânticas. */
+:root {
+ --estilo-pseudo: #71717a;
+ --estilo-devaneio: #a78bfa;
+ --estilo-barra: 8px;
+ --estilo-thumb: 24px;
+}

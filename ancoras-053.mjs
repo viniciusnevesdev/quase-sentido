@@ -1,4 +1,4 @@
-import {digredir} from './digressao-054.mjs';
+import {digredir,raciocinioPseudo,raizesDigressao} from './digressao-054.mjs';
 // Semantic units: literal + associated thought + optional continuation/ending.
 // No catch-all sentence is added after the joke. Unknown words are not defined by guesswork.
 import {incluiLiteral,verificar,contas,EntradaInvalida} from './entrada.mjs';
@@ -113,6 +113,14 @@ function unit(v,d,r,idx){
   ['A respeito de '+q(v)+', eu tinha pensado numa explicação curta.','Curta o suficiente pra não precisar de uma introdução explicando por que é curta.','Já comecei errado, então vou parar.'],
   ['Eu até podia tentar falar de '+q(v)+' por mais '+pick(['cinco','dez','quinze','vinte'],r)+' minutos.','O problema seria convencer alguém de que precisava de tudo isso.','Melhor poupar o tempo de todo mundo.'],
   ['Uma conversa sobre '+q(v)+' pode ter começo, meio e fim.','Se eu continuar mudando o fim, daqui a pouco o meio vai ter que arrumar outro nome.','Acho que chegou o fim.']]}
+ if(d.estilo===1&&d.nexo!=='quase_sem_nexo'){
+  const raiz=raizesDigressao(d).find(x=>x.v===v&&!x.custom);
+  if(raiz){
+   const abertura=pick(['A questão de '+q(v)+' é bastante interessante.','Eu tava pensando nessa história de '+q(v)+'.','Tem uma coisa curiosa nessa ideia de '+q(v)+'.'],r);
+   options=Array.from({length:4},()=>[abertura+' '+raciocinioPseudo(raiz,r),pick(['Se a questão fosse outra, provavelmente a explicação também seria outra.','O que importa é que a explicação não precisa ser maior que o assunto.','E olha que ainda dava pra explicar mais.'],r),pick(['Mas acho que já deu pra entender.','Enfim, era isso.','Não vou complicar o que já tá pronto.'],r)]);
+   kind='pseudologica';
+  }
+ }
  const n=Math.floor(r()*options.length),[a,b,c]=options[n];
  let blocks=[a];
  if(d.nexo==='quase_sem_nexo'){
@@ -135,7 +143,7 @@ export function gerarAncorado(d,r,opcoes,versao){
  const lote=opcoes.resultadosLote??[];
  const formaNatural=/^(?:natural|naturais|aspecto (?:mais )?natural|unha natural|naturalidade)$/i.test(d.formato);
  const raiz=opcoes.raizDigressao;
- const termos=[...new Set([...d.palavras,...d.obrigatorios,...(formaNatural?[d.formato]:[]),...(raiz?[raiz.v]:[])])];
+ const termos=[...new Set([...d.palavras,...d.obrigatorios,...(formaNatural?[d.formato]:[]),...(raiz?.v?[raiz.v]:[])])];
  let best,nota=-Infinity;
  // Build semantic units first. A unit contains its own premise and continuation.
  for(let i=0;i<40;i++){
@@ -149,11 +157,18 @@ export function gerarAncorado(d,r,opcoes,versao){
    if(!querDigressao&&fatos.some(s=>incluiLiteral(s,v))&&!bank.some(([,re])=>re.test(v)))continue;
    const u=(querDigressao?digredir(raiz,d,r):null)??unit(v,d,r,i);
    if(u.percurso){
-    percursos.push({termo:v,nos:u.percurso,remate:u.remate});
+    percursos.push({termo:v,nos:u.percurso,remate:u.remate,blocosPseudo:u.blocosPseudo,rupturas:u.rupturas});
     associacoesUsadas.push(...u.associacoesUsadas);
     grupoDigressao=u.blocks;
    }
    grupos.push(u.blocks);ids.push(u.id);tipos.push(u.kind);humor.push(...u.blocks);
+  }
+  if(raiz?.generica){
+   const u=digredir(raiz,d,r);
+   if(u?.percurso){
+    grupos.push(u.blocks);ids.push(u.id);tipos.push(u.kind);humor.push(...u.blocks);
+    percursos.push({termo:'',nos:u.percurso,remate:u.remate,blocosPseudo:u.blocosPseudo,rupturas:u.rupturas,generica:true});grupoDigressao=u.blocks;
+   }
   }
   if(!humor.length){
    // Literal already present in protected base or facts. Connect a genuine
@@ -170,7 +185,7 @@ export function gerarAncorado(d,r,opcoes,versao){
   }
   // Keep a cohesive unit intact; optionally interleave structured facts before its ending,
   // never insert a standalone catch-all or break protected input.
-  const encerramento=d.nexo==='quase_sem_nexo'?pick(['Parabéns pela ocasião.','É uma honra prestigiar os respectivos.','Agradeço a todos os momentos envolvidos.','Muito importante esse momento.','Parabéns aos demais anteriormente.','Uma satisfação aos que foram.'],r):'';
+  const encerramento=d.nexo==='quase_sem_nexo'&&!grupoDigressao?pick(['Parabéns pela ocasião.','É uma honra prestigiar os respectivos.','Agradeço a todos os momentos envolvidos.','Muito importante esse momento.','Parabéns aos demais anteriormente.','Uma satisfação aos que foram.'],r):'';
   if(grupoDigressao&&percursos[0].remate!=='retorno'){grupos.splice(grupos.indexOf(grupoDigressao),1);grupos.push(grupoDigressao);}
   const corpo=[...grupos.flat(),encerramento].filter(Boolean).join(' ');
   const menc=d.mencoes.filter(m=>!contas(corpo).includes(m));
@@ -178,7 +193,7 @@ export function gerarAncorado(d,r,opcoes,versao){
   if(!verificar(texto,d).ok)continue;
   const ideia='ancoras:'+ids.join('|');
   const comp=tipos.join('>')+':'+pos;
-  const c={texto,humor,ideia,percursos,associacoesUsadas,termosSemAssociacao:termos.filter(v=>!bank.some(([id,re])=>re.test(v)&&(d.modo==='profissional'||!['amendoa','esfumado','magnetismo','brilho','transparencia','natural','minimalismo','acabamento','nude','comprimento'].includes(id)))&&!percursos.some(p=>p.termo===v)&&!(d.associacoes??[]).some(x=>x.termo.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase()===v.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase())&&!d.textoBase.includes(v)&&!fatos.some(f=>incluiLiteral(f,v))),estrutura:d.nexo==='com_nexo'?'convergente':d.nexo==='medio'?'digressao_com_retorno':'deriva_semantica',mecanismos:tipos.map(t=>t==='contexto_sem_definicao'?'falsa_explicacao':t==='digressao_progressiva'?'digressao_progressiva':'associacao_semantica'),regras:ids,foco:tipos[0]??'base',abertura:grupos[0]?.[0]===fatos[0]?'fato':'ancora',composicao:comp,integracao:tipos.length,ordemFatos:'ancoras',contextual:true,nexo:d.nexo,origem:'ancoragem_previa',versao,ramo:d.modo==='profissional'?'profissional_054':'secundario_054',repetido:vistos.has(texto)};
+  const c={texto,humor,ideia,percursos,associacoesUsadas,estiloReal:percursos.length?(d.estilo??5):1,termosSemAssociacao:termos.filter(v=>!bank.some(([id,re])=>re.test(v)&&(d.modo==='profissional'||!['amendoa','esfumado','magnetismo','brilho','transparencia','natural','minimalismo','acabamento','nude','comprimento'].includes(id)))&&!percursos.some(p=>p.termo===v)&&!(d.associacoes??[]).some(x=>x.termo.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase()===v.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase())&&!d.textoBase.includes(v)&&!fatos.some(f=>incluiLiteral(f,v))),estrutura:d.nexo==='com_nexo'?'convergente':d.nexo==='medio'?'digressao_com_retorno':'deriva_semantica',mecanismos:tipos.map(t=>t==='contexto_sem_definicao'?'falsa_explicacao':t==='digressao_progressiva'?'digressao_progressiva':t==='pseudologica'?'pseudologica':'associacao_semantica'),regras:ids,foco:tipos[0]??'base',abertura:grupos[0]?.[0]===fatos[0]?'fato':'ancora',composicao:comp,integracao:tipos.length,ordemFatos:'ancoras',contextual:true,nexo:d.nexo,origem:'ancoragem_previa',versao,ramo:d.modo==='profissional'?'profissional_055':'secundario_055',repetido:vistos.has(texto)};
   let s=r()*4-(c.repetido?10000:0)+(associacoesUsadas.length?2:0);
   for(const a of lote){
    if(end(a.texto)===end(texto))s-=100;

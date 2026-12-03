@@ -20,3 +20,16 @@ input[type=checkbox]{width:20px;height:20px;min-height:0;flex-shrink:0;accent-co
 #status{font-size:.875rem;color:var(--text-muted);overflow-wrap:anywhere}
 @media(max-width:350px){.dupla{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+
+/* Controle nativo com área de toque ampla, sem números ou marcas visíveis. */
+.estilo{gap:var(--gap-controles)}
+.estilo-extremos{display:flex;justify-content:space-between;gap:var(--gap-controles);font-size:.875rem;font-weight:600}
+#estilo{appearance:none;-webkit-appearance:none;background:transparent;border:0;border-radius:var(--raio-controle);padding:0;min-height:var(--controle-altura-min);cursor:pointer;margin:0}
+#estilo::-webkit-slider-runnable-track{height:var(--estilo-barra);border-radius:999px;background:var(--border)}
+#estilo::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:var(--estilo-thumb);height:var(--estilo-thumb);border-radius:50%;background:var(--text);border:2px solid var(--surface-card);box-shadow:0 0 0 1px var(--border);margin-top:calc((var(--estilo-barra) - var(--estilo-thumb))/2)}
+#estilo::-moz-range-track{height:var(--estilo-barra);border-radius:999px;background:var(--border)}
+#estilo::-moz-range-thumb{width:var(--estilo-thumb);height:var(--estilo-thumb);border-radius:50%;background:var(--text);border:2px solid var(--surface-card)}
+#estiloTexto{text-align:center;font-size:.875rem;font-weight:600;min-height:1.45em}
+.estilo-previa{display:flex;height:var(--estilo-barra);border-radius:999px;overflow:hidden;gap:0}
+#estiloPseudo{background:var(--estilo-pseudo);width:50%}
+#estiloDevaneio{background:var(--estilo-devaneio);flex:1}

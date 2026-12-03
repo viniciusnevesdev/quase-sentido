@@ -124,7 +124,7 @@ function personalEdges(n,catalog){
 }
 const modeRoots={profissional:null,pessoal:new Set(['amizade','formatura','descanso','natureza','curto','luz','claridade','ima']),mensagem:new Set(['amizade','formatura','descanso','natureza','curto'])};
 export function raizesDigressao(d){
- if(d.nexo==='quase_sem_nexo'||d.textoBase)return [];
+ if(!d.estilo&&(d.nexo==='quase_sem_nexo'||d.textoBase))return [];
  const pairs=[['formato',d.formato],['procedimento',d.procedimento],...d.produtos.map(v=>['produto',v]),...d.palavras.map(v=>['contexto',v]),...d.obrigatorios.map(v=>[Object.keys(d.atributos??{}).find(k=>d.atributos[k]===v)??'contexto',v])];
  const used=new Set();
  return pairs.filter(([role,v])=>v&&!used.has(v)&&!/[.!?;:\n]/u.test(v)&&!contas(v).length).map(([role,v])=>{
@@ -135,10 +135,32 @@ export function raizesDigressao(d){
   return x.custom||(edges[x.n]&&(d.modo==='profissional'||modeRoots[d.modo]?.has(x.n)));
  });
 }
+export function raizDiscurso(d){
+ // Unknown expressions do not gain a fabricated meaning. The detour begins
+ // with the act of writing, a separate explicitly named association.
+ return {v:'',role:'discurso',n:'tempo',custom:false,generica:true};
+}
+const pseudo={
+ amendoa:['O nome do formato já é uma questão de formato, mesmo quando a cabeça da gente decide tratar o nome como outro assunto.','A semelhança no nome é uma semelhança, não necessariamente uma semelhança em todo o resto.'],
+ natureza:['Parecer natural dá trabalho, principalmente quando o trabalho é justamente não parecer que deu trabalho.','A ideia de naturalidade é parecer que aconteceu naturalmente, mesmo quando a parte de acontecer exigiu alguém.'],
+ ima:['A atração, nesse caso, tem uma relação com o efeito que produz justamente esse efeito de atração.','Se o efeito não chamasse atenção, seria bem mais difícil perceber o efeito de chamar atenção.'],
+ luz:['Refletir sobre um brilho é uma atividade que o próprio brilho já exerce de outro jeito.','O brilho tem a vantagem de não precisar pensar sobre o que reflete.'],
+ claridade:['Uma explicação muito transparente talvez nem precise ser tão explicada quando já dá pra enxergar.','A clareza tem a vantagem de esclarecer sem precisar de uma explicação da clareza.'],
+ transicao:['Uma transição é aquela parte em que uma coisa deixa de ser exatamente uma coisa e ainda não chegou a ser exatamente a outra.','Uma mudança pode acontecer aos poucos sem deixar de ser uma mudança.'],
+ curto:['Uma coisa curta não obriga a explicação a ter o mesmo comprimento, embora fosse uma gentileza.','O tamanho da coisa não determina o tamanho da conversa a respeito do tamanho da coisa.'],
+ amizade:['Uma amizade grande não depende de ser grande em centímetros.','Uma amizade pode ser importante sem precisar de uma medida de importância.'],
+ formatura:['Uma etapa só pode ser considerada concluída depois que deixa de estar em andamento.','O fim de uma etapa tem a vantagem de ser a parte em que ela termina.','Uma etapa que acabou não precisa acabar outra vez só pra confirmar que acabou.'],
+ descanso:['Descansar pode dar trabalho se a gente resolver organizar o descanso como se fosse trabalho.','A parte mais importante de não fazer nada é não fazer as coisas que impedem a gente de não fazer nada.','O descanso só não dá trabalho quando a gente consegue descansar da parte de planejar o descanso.'],
+ tempo:['A explicação podia ser mais curta se eu não gastasse tanto tempo explicando por que ela podia ser mais curta.','Escrever uma coisa leva um tempo, principalmente o tempo que a gente leva pra escrever.']
+};
+export function raciocinioPseudo(root,r){
+ return pick(pseudo[root.n]??['Uma coisa é explicar um assunto. Outra é explicar por que a explicação desse assunto precisava de uma explicação.','Uma ideia não precisa de duas explicações só pra mostrar que a primeira explicação já explicou.'],r);
+}
 const prep=(p,s)=>{const a=s.match(/^(a|as|o|os) (.+)$/u);return a?({em:{a:'na',as:'nas',o:'no',os:'nos'},de:{a:'da',as:'das',o:'do',os:'dos'}}[p][a[1]])+' '+a[2]:p+' '+s;};
 const subject=(v,role)=>role==='formato'?'O formato '+v:role==='produto'?'O produto '+v:role==='procedimento'?'O procedimento '+v:role==='cor'?'A cor '+v:role==='efeito'?'O efeito '+v:role==='acabamento'?'O acabamento '+v:null;
 function abertura(root,d,r){
  const {v,role,n}=root;
+ if(root.generica)return pick(['Eu tava pensando no tempo que a gente leva pra escrever uma coisa.','Escrever uma frase leva um certo tempo.','Comecei a pensar em quanto tempo cabe numa explicação.'],r);
  let s=subject(v,role);
  if(role==='formato'&&n==='natureza')s=chave(v)==='natural'?'Um aspecto '+v:'A ideia de '+v;
  if(role==='formato'&&n==='curto')s='A ideia de um comprimento '+v;
@@ -157,21 +179,32 @@ function abertura(root,d,r){
 export function digredir(root,d,r){
  const catalog=d.associacoes??[];
  const {v,n}=root;
- let current=n,visited=new Set([n]),blocks=[abertura(root,d,r)],path=[v],usadas=[];
- const max=d.extensao==='curta'?1:d.extensao==='media'?2:3+Math.floor(r()*2);
+ let current=n,visited=new Set([n]),blocks=[abertura(root,d,r)],path=[v||'tempo'],usadas=[];
+ const limite=d.extensao==='curta'?1:d.extensao==='media'?2:3+Math.floor(r()*2);
+ const estilo=d.estilo??5;
+ const max=d.estilo?Math.min(limite,estilo===2?1:estilo===3?2:estilo===4?3:4):limite;
+ let blocosPseudo=0,rupturas=0;
+ if(d.estilo&&estilo<5){
+  blocks.push(estilo===4?pick(['Uma coisa tem relação com a outra, embora uma não precise ser a outra.','Uma associação não precisa ser exatamente a coisa que a gente associou.','E uma coisa é uma coisa mesmo quando lembra outra coisa.'],r):raciocinioPseudo(root,r));blocosPseudo++;
+  if(estilo===2){blocks.push(pick(['O interessante é que a explicação da relação também acaba virando parte da relação.','E explicar por que uma coisa tem relação com outra é uma outra coisa que já tem relação com as duas.','Se a explicação fosse de outra coisa, a relação provavelmente seria uma outra relação.'],r));blocosPseudo++;}
+ }
  for(let i=0;i<max;i++){
   let custom=personalEdges(current,catalog).filter(e=>!visited.has(e.to)||(i===0&&root.custom&&chave(e.label)!==chave(v)&&e.to===current));
   if(i===0&&root.custom){const exact=fromCatalog(v,catalog);custom=custom.filter(e=>e.record===exact)}
   const standard=(edges[current]??[]).filter(e=>!visited.has(e.to));
   const pool=[...standard,...custom,...custom,...custom,...custom];
   if(!pool.length)break;
-  const e=pick(pool,r);if(i===0&&e.record){const sub=subject(v,root.role);blocks[0]=sub&&root.role!=='produto'&&root.role!=='procedimento'?sub+' me fez lembrar de uma coisa: '+e.label+'.':'Falando em '+v+', me veio à cabeça: '+e.label+'.';}else blocks.push(pick(e.frases,r));current=e.to;visited.add(current);path.push(e.label??current);
+  const e=pick(pool,r);if(i===0&&e.record){const sub=subject(v,root.role);blocks[0]=sub&&root.role!=='produto'&&root.role!=='procedimento'?sub+' me fez lembrar de uma coisa: '+e.label+'.':'Falando em '+v+', me veio à cabeça: '+e.label+'.';}else blocks.push(pick(e.frases,r));
+  if(d.nexo==='quase_sem_nexo'&&d.estilo&&(i===0||i===1&&estilo<5)){
+   rupturas++;blocks.push(pick(['E a parte que, quando foram das anteriores, já tinha sido.','Que anteriormente, entre os respectivos, eram quando foi.','Das quais, antes de serem, já haviam sido entre as primeiras.','O que foi anteriormente ao qual, quando ainda eram.'],r));
+  }
+  current=e.to;visited.add(current);path.push(e.label??current);
   if(e.record&&!usadas.some(x=>x.termo===e.record.termo))usadas.push(e.record);
  }
  if(path.length<2)return null;
  const modo=d.modo,ultimo=finales[current]??['Olha que coisa interessante.','Enfim, já fui parar em outro assunto.','É impressionante a quantidade de assunto que aparece.'];
  let tipo='abandono';
- const chance=d.nexo==='medio'?.18:.4;
+ const chance=d.nexo==='quase_sem_nexo'?0:d.nexo==='medio'?.18:.4;
  if(d.extensao==='curta'){
   // A short digression does not require an extra ceremonial ending.
   if(r()<.45)blocks.push(pick(ultimo,r));
@@ -182,5 +215,5 @@ export function digredir(root,d,r){
    blocks.push(pick(modo==='profissional'?['Ah, eu tava falando das unhas.','Ah, sim. As unhas.','Bom, voltando ao que eu tava mostrando.']:modo==='pessoal'?['Ah, eu tava falando da foto.','Ah, sim. A foto.','Bom, voltando ao assunto.']:['Era só isso que eu queria te dizer.','Ah, sim. O recado.','Bom, voltando ao assunto.'],r));
   }else if(r()<.23){tipo='autointerrupcao';blocks.push(pick(['Ué, como foi que eu cheguei nesse assunto?','Gente, eu tava falando de outra coisa.','Olha onde eu fui parar.'],r))}
  }
- return {literal:v,kind:'digressao_progressiva',id:'digressao:'+path.map(chave).join('>')+':'+tipo,blocks,percurso:path,remate:tipo,associacoesUsadas:usadas};
+ return {literal:v,kind:'digressao_progressiva',estiloReal:estilo,blocosPseudo,rupturas,generica:!!root.generica,id:'digressao:'+path.map(chave).join('>')+':'+tipo,blocks,percurso:path,remate:tipo,associacoesUsadas:usadas};
 }

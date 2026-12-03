@@ -30,7 +30,7 @@ function aplicarCatalogo(c){
 }
 function entrada(){
   const modo=el('modo').value;
-  const d={modo,nexo:el('nexo').value,extensao:el('ext').value,
+  const d={modo,estilo:Number(el('estilo').value),nexo:el('nexo').value,extensao:el('ext').value,
     obrigatorios:linhas('termos'),mencoes:linhas('mencoes'),associacoes:structuredClone(associacoes)};
   if(modo==='profissional'){Object.assign(d,{procedimento:el('proc').value,formato:el('shape').value,produtos:[...el('prod').querySelectorAll(':checked')].map(x=>x.value)});for(const k of ['cor','efeito','acabamento'])d[k]=el(k).value.trim();d.obrigatorios=[...new Set([...d.obrigatorios,...['cor','efeito','acabamento'].map(k=>d[k]).filter(Boolean)])];}
   if(el('entrada').value==='textoBase')d.textoBase=el('contexto').value;
@@ -78,6 +78,16 @@ el('assocImportar').onclick=async()=>{
   el('assocImportarTexto').value='';
  }catch(e){statusAssoc(e.message)}
 };
+const nomesEstilo=['Predominantemente pseudológica','Pseudológica com devaneios','Equilíbrio entre estilos','Devaneio com pseudológica','Predominantemente devaneio'];
+function atualizarEstilo(salvar=false){
+ const n=Number(el('estilo').value),nome=nomesEstilo[n-1];
+ el('estiloTexto').textContent=nome;el('estilo').setAttribute('aria-valuetext',nome);
+ el('estiloPseudo').style.width=(100-(n-1)*25)+'%';
+ if(salvar)try{localStorage.setItem('qs.estilo.v1',String(n))}catch{}
+}
+el('estilo').addEventListener('input',()=>atualizarEstilo(true));
+try{const anterior=Number(localStorage.getItem('qs.estilo.v1'));if(Number.isInteger(anterior)&&anterior>=1&&anterior<=5)el('estilo').value=String(anterior)}catch{}
+atualizarEstilo();
 function modo(){el('prof').hidden=el('modo').value!=='profissional';}
 el('f').addEventListener('input',()=>{invalidar();preparar();});
 el('modo').onchange=modo;
@@ -89,7 +99,7 @@ el('salvar').onclick=async()=>{
   }catch(e){status(e.message);}
 };
 el('novo').onclick=async()=>{
-  invalidar();el('f').reset();modo();
+  const estilo=el('estilo').value;invalidar();el('f').reset();el('estilo').value=estilo;atualizarEstilo();modo();
   try{aplicarCatalogo(await sessao.catalogo());el('shape').value='';for(const item of el('prod').querySelectorAll('input'))item.checked=false;status('Campos prontos para outro texto.');preparar();}
   catch(e){status(e.message);}
 };
@@ -125,7 +135,7 @@ el('f').onsubmit=async e=>{
       const entradaOriginal=structuredClone(d);delete entradaOriginal.associacoes;
       enviar.onclick=async()=>{
         if(!ed.value.trim()){status('Escreva a versão corrigida.');return}
-        const pacote={schema:'quase-sentido.avaliacao.v1',id,geradoEm,avaliadoEm:new Date().toISOString(),projeto:'Quase Sentido',motor:x.versao,pwa:'0.1.3',opcao:i+1,entrada:entradaOriginal,original:x.texto,corrigido:ed.value,observacao:obs.value,metadados:{ideia:x.ideia,estrutura:x.estrutura,mecanismos:x.mecanismos,regras:x.regras,composicao:x.composicao,abertura:x.abertura,ramo:x.ramo,termosSemAssociacao:x.termosSemAssociacao??[],percursos:x.percursos??[],associacoesUsadas:x.associacoesUsadas??[]},protocolo:'Analisar conforme a Matriz Quase Sentido vigente. Preservar original e parâmetros, distinguir preferência de defeito, identificar regra e mecanismo causais, propor correção geral, validar regressões, registrar aprovação e implementação separadamente. Não assumir que toda correção é regra universal; não publicar dados da avaliação.'};
+        const pacote={schema:'quase-sentido.avaliacao.v1',id,geradoEm,avaliadoEm:new Date().toISOString(),projeto:'Quase Sentido',motor:x.versao,pwa:'0.1.4',opcao:i+1,entrada:entradaOriginal,original:x.texto,corrigido:ed.value,observacao:obs.value,metadados:{estilo:x.estilo,estiloReal:x.estiloReal,ideia:x.ideia,estrutura:x.estrutura,mecanismos:x.mecanismos,regras:x.regras,composicao:x.composicao,abertura:x.abertura,ramo:x.ramo,termosSemAssociacao:x.termosSemAssociacao??[],percursos:x.percursos??[],associacoesUsadas:x.associacoesUsadas??[]},protocolo:'Analisar conforme a Matriz Quase Sentido vigente. Preservar original e parâmetros, distinguir preferência de defeito, identificar regra e mecanismo causais, propor correção geral, validar regressões, registrar aprovação e implementação separadamente. Não assumir que toda correção é regra universal; não publicar dados da avaliação.'};
         try{await navigator.clipboard.writeText(JSON.stringify(pacote,null,2));status('Avaliação completa copiada. Envie ao chat do projeto.')}catch(e){status(e.message)}
       };
       avaliar.append(abrir,rotulo,ed,rotObs,obs,enviar);
