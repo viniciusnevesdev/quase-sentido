@@ -1,3 +1,4 @@
+import {digredir} from './digressao-054.mjs';
 // Semantic units: literal + associated thought + optional continuation/ending.
 // No catch-all sentence is added after the joke. Unknown words are not defined by guesswork.
 import {incluiLiteral,verificar,contas,EntradaInvalida} from './entrada.mjs';
@@ -24,7 +25,7 @@ const bank=[
  ['magnetismo',/^(?:(?:esmalte|efeito) )?magn[eé]tic[oa]$|^magnetismo$/i,v=>[
   ['Se '+q(v)+' também servisse pra segurar um recado na geladeira, já teríamos mais uma utilidade pra esse efeito.','Mas aí ia faltar mão na hora de abrir a geladeira.','Melhor deixar a lista de compras onde está.'],
   ['Quando se fala em '+v+', eu já penso em ímã de geladeira.','A atração aqui é visual, a da geladeira é outra história.','Cada uma com seus interesses.'],
-  ['O interessante de '+q(v)+' é poder falar de atração e estar falando de ímã mesmo.','Ainda bem que dá pra explicar essa parte falando de geladeira.','A geladeira que não fique com ciúme.']]],
+  ['O interessante de '+q(v)+' é poder falar de atração e estar falando de ímã mesmo.','Ainda bem que dá pra explicar essa parte falando de geladeira.','A geladeira já tem bastante coisa pra segurar.']]],
  ['transparencia',/^(?:transpar[eê]ncia|transparent[ea]|transl[uú]cid[oa])$/i,v=>[
   ['Quero falar com toda sinceridade, mas com '+q(v)+' nessa história acho que a concorrência ficou meio desleal.','Pelo menos a parte de esclarecer já tá bem encaminhada.','E eu nem precisei fazer muito discurso.'],
   ['Tem '+v+' nessa história e eu ainda tô aqui tentando esclarecer as coisas.','Acho que já dá pra ver bastante coisa sem a minha ajuda.','Vou poupar vocês do resto da explicação.'],
@@ -69,6 +70,10 @@ const bank=[
   ['O '+v+' tem essa facilidade de aparecer sem fazer muita questão de anunciar a chegada.','Se fosse uma pessoa entrando numa sala, acho que nem precisava interromper a conversa.','E ainda assim a gente ia reparar.'],
   ['A cor '+v+' me faz pensar em discrição. É uma coisa engraçada querer mostrar uma cor e valorizar justamente a capacidade de não chamar tanta atenção.','Tem que aparecer um pouquinho, senão como é que a gente vê?','O necessário tá ótimo.'],
   ['Tem uma diferença entre uma cor discreta e uma cor que decidiu não comparecer. Com '+v+' dá pra brincar com essa diferença.','Não precisava se esconder de todo mundo.','Ainda bem.']]],
+ ['comprimento',/^(?:curtinha|curtinho|curta|curto)$/i,v=>[
+  ['Essa ideia de '+v+' me faz pensar no tamanho das coisas, inclusive no tamanho que essa legenda poderia ter.','Só que eu já comecei a explicar demais pra uma coisa tão curta.','Vou aproveitar que ainda dá tempo de parar.'],
+  ['Tem uma diferença entre '+(/a$/iu.test(v)?'uma unha ':'um comprimento ')+v+' e o tempo que a gente gasta pra falar do resultado.','Uma coisa pode ser curta sem exigir que a outra seja.','Mas vou tentar colaborar.'],
+  [(/a$/iu.test(v)?'Uma unha ':'Um comprimento ')+v+' não obriga ninguém a fazer um discurso igualmente curto.','Embora seja uma boa oportunidade de exercitar essa habilidade.','Pronto.']]],
  ['descanso',/^(?:domingo|sofá|preguiça)$/i,v=>[
   ['Eu podia pensar em várias atividades pra combinar com '+v+', mas algumas delas exigiriam levantar.','Aí já começou a ficar meio complicado.','Deixa pra depois.'],
   ['A ideia de '+q(v)+' merece um momento de reflexão.','Preferencialmente um momento em que ninguém precise sair do lugar.','Dá pra pensar sentado.'],
@@ -89,7 +94,7 @@ const roles={
   ['Depois do acabamento '+v+', o que falta acabar é a minha explicação.','Eu podia começar outra frase, mas aí já seria outra parte pra acabar.','Melhor parar por aqui.']]
 };
 function unit(v,d,r,idx){
- const hit=bank.find(([id,re])=>re.test(v)&&(d.modo==='profissional'||!['amendoa','esfumado','magnetismo','brilho','transparencia','natural','minimalismo','acabamento','nude'].includes(id)));
+ const hit=bank.find(([id,re])=>re.test(v)&&(d.modo==='profissional'||!['amendoa','esfumado','magnetismo','brilho','transparencia','natural','minimalismo','acabamento','nude','comprimento'].includes(id)));
  const role=Object.keys(roles).find(k=>d.atributos?.[k]===v);
  const statement=/[.!?…]$/u.test(v)||/^(?:eu |não |nunca |jamais |se |hoje |essa cliente |esta cliente |a cliente )/iu.test(v);
  let options,kind;
@@ -129,18 +134,25 @@ export function gerarAncorado(d,r,opcoes,versao){
  const passados=opcoes.historico??[],vistos=new Set([...(opcoes.anteriores??[]),...passados.map(x=>x.texto)]);
  const lote=opcoes.resultadosLote??[];
  const formaNatural=/^(?:natural|naturais|aspecto (?:mais )?natural|unha natural|naturalidade)$/i.test(d.formato);
- const termos=[...new Set([...d.palavras,...d.obrigatorios,...(formaNatural?[d.formato]:[])])];
+ const raiz=opcoes.raizDigressao;
+ const termos=[...new Set([...d.palavras,...d.obrigatorios,...(formaNatural?[d.formato]:[]),...(raiz?[raiz.v]:[])])];
  let best,nota=-Infinity;
  // Build semantic units first. A unit contains its own premise and continuation.
  for(let i=0;i<40;i++){
-  const grupos=[],ids=[],tipos=[],humor=[];
-  const fatos=[d.procedimento?'Fiz '+d.procedimento+'.':'',d.formato&&!formaNatural?'O formato ficou '+d.formato+'.':'',d.produtos.length?'Usei '+unir(d.produtos)+'.':''].filter(Boolean);
+  const grupos=[],ids=[],tipos=[],humor=[],percursos=[],associacoesUsadas=[];let grupoDigressao=null;
+  const fatos=[d.procedimento?'Fiz '+d.procedimento+'.':'',d.formato&&!formaNatural&&!(raiz?.role==='formato'&&raiz.v===d.formato)?'O formato ficou '+d.formato+'.':'',d.produtos.length?'Usei '+unir(d.produtos)+'.':''].filter(Boolean);
   if(d.textoBase)grupos.push([fim(d.textoBase)]);
   const conjunto=shuffle(termos,r);
   for(const v of conjunto){
-   if(grupos.flat().some(s=>incluiLiteral(s,v)))continue;
-   if(fatos.some(s=>incluiLiteral(s,v))&&!bank.some(([,re])=>re.test(v)))continue;
-   const u=unit(v,d,r,i);
+   const querDigressao=raiz?.v===v;
+   if(!querDigressao&&grupos.flat().some(s=>incluiLiteral(s,v)))continue;
+   if(!querDigressao&&fatos.some(s=>incluiLiteral(s,v))&&!bank.some(([,re])=>re.test(v)))continue;
+   const u=(querDigressao?digredir(raiz,d,r):null)??unit(v,d,r,i);
+   if(u.percurso){
+    percursos.push({termo:v,nos:u.percurso,remate:u.remate});
+    associacoesUsadas.push(...u.associacoesUsadas);
+    grupoDigressao=u.blocks;
+   }
    grupos.push(u.blocks);ids.push(u.id);tipos.push(u.kind);humor.push(...u.blocks);
   }
   if(!humor.length){
@@ -159,14 +171,15 @@ export function gerarAncorado(d,r,opcoes,versao){
   // Keep a cohesive unit intact; optionally interleave structured facts before its ending,
   // never insert a standalone catch-all or break protected input.
   const encerramento=d.nexo==='quase_sem_nexo'?pick(['Parabéns pela ocasião.','É uma honra prestigiar os respectivos.','Agradeço a todos os momentos envolvidos.','Muito importante esse momento.','Parabéns aos demais anteriormente.','Uma satisfação aos que foram.'],r):'';
+  if(grupoDigressao&&percursos[0].remate!=='retorno'){grupos.splice(grupos.indexOf(grupoDigressao),1);grupos.push(grupoDigressao);}
   const corpo=[...grupos.flat(),encerramento].filter(Boolean).join(' ');
   const menc=d.mencoes.filter(m=>!contas(corpo).includes(m));
   const texto=corpo+(menc.length?'\n\n'+menc.join(' '):'');
   if(!verificar(texto,d).ok)continue;
   const ideia='ancoras:'+ids.join('|');
   const comp=tipos.join('>')+':'+pos;
-  const c={texto,humor,ideia,termosSemAssociacao:termos.filter(v=>!bank.some(([id,re])=>re.test(v)&&(d.modo==='profissional'||!['amendoa','esfumado','magnetismo','brilho','transparencia','natural','minimalismo','acabamento','nude'].includes(id)))&&!d.textoBase.includes(v)&&!fatos.some(f=>incluiLiteral(f,v))),estrutura:d.nexo==='com_nexo'?'convergente':d.nexo==='medio'?'digressao_com_retorno':'deriva_semantica',mecanismos:tipos.map(t=>t==='contexto_sem_definicao'?'falsa_explicacao':'associacao_semantica'),regras:ids,foco:tipos[0]??'base',abertura:grupos[0]?.[0]===fatos[0]?'fato':'ancora',composicao:comp,integracao:tipos.length,ordemFatos:'ancoras',contextual:true,nexo:d.nexo,origem:'ancoragem_previa',versao,ramo:d.modo==='profissional'?'profissional_053':'secundario_053',repetido:vistos.has(texto)};
-  let s=r()*4-(c.repetido?10000:0);
+  const c={texto,humor,ideia,percursos,associacoesUsadas,termosSemAssociacao:termos.filter(v=>!bank.some(([id,re])=>re.test(v)&&(d.modo==='profissional'||!['amendoa','esfumado','magnetismo','brilho','transparencia','natural','minimalismo','acabamento','nude','comprimento'].includes(id)))&&!percursos.some(p=>p.termo===v)&&!(d.associacoes??[]).some(x=>x.termo.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase()===v.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase())&&!d.textoBase.includes(v)&&!fatos.some(f=>incluiLiteral(f,v))),estrutura:d.nexo==='com_nexo'?'convergente':d.nexo==='medio'?'digressao_com_retorno':'deriva_semantica',mecanismos:tipos.map(t=>t==='contexto_sem_definicao'?'falsa_explicacao':t==='digressao_progressiva'?'digressao_progressiva':'associacao_semantica'),regras:ids,foco:tipos[0]??'base',abertura:grupos[0]?.[0]===fatos[0]?'fato':'ancora',composicao:comp,integracao:tipos.length,ordemFatos:'ancoras',contextual:true,nexo:d.nexo,origem:'ancoragem_previa',versao,ramo:d.modo==='profissional'?'profissional_054':'secundario_054',repetido:vistos.has(texto)};
+  let s=r()*4-(c.repetido?10000:0)+(associacoesUsadas.length?2:0);
   for(const a of lote){
    if(end(a.texto)===end(texto))s-=100;
    if(a.ideia===ideia)s-=20;

@@ -1,3 +1,4 @@
+import {validarAssociacoes} from './digressao-054.mjs';
 import {gerar,gerarVariacoes,validar} from './motor.mjs';
 import {listaEntrada} from './entrada.mjs';
 const padrao={produtos:[],formatos:['quadrado','oval','amendoado','bailarina','stiletto','redondo']};
@@ -28,6 +29,10 @@ export async function abrirSessao(idb=globalThis.indexedDB,nome='quase-sentido.p
     });
   }
   return {
+    associacoes:()=>transacao('associacoes','readonly',a=>({retorno:validarAssociacoes(a??[])})),
+    editarAssociacoes:operar=>transacao('associacoes','readwrite',a=>{
+      const valor=validarAssociacoes(operar(validarAssociacoes(a??[])));return {valor,retorno:valor};
+    }),
     catalogo:()=>transacao('catalogo','readonly',anterior=>({retorno:anterior??structuredClone(padrao)})),
     salvarCatalogo:({produtos,formatos})=>{
       const valor={produtos:listaEntrada(produtos,'produtos',500),formatos:listaEntrada(formatos,'formatos',500)};

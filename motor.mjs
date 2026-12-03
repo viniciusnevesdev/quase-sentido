@@ -3,11 +3,12 @@ import {unir,fim} from './contextos.mjs';
 import {planos} from './profissional-050.mjs';
 import {extras} from './repertorio-extra-050.mjs';
 import {planosCompostos,humorComposto,compor} from './composicao-051.mjs';
+import {raizesDigressao,validarAssociacoes} from './digressao-054.mjs';
 import {temAncoras,gerarAncorado} from './ancoras-053.mjs';
 import {gerar as anterior} from './motor-040.mjs';
 export {validar,pontuacaoValida,EntradaInvalida} from './entrada.mjs';
 export {MECANISMOS} from './gramatica.mjs';
-export const VERSION='0.5.3';
+export const VERSION='0.5.4';
 export const NEXOS=['com_nexo','medio','quase_sem_nexo'];
 const niveis={com_nexo:1,medio:3,quase_sem_nexo:5};
 const k=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase('pt-BR').trim();
@@ -22,7 +23,7 @@ function contexto(input){
  if(nexo!==undefined&&!NEXOS.includes(nexo))throw new EntradaInvalida('nexo','Escolha um dos três níveis de nexo.');
  const d=preparar(input);
  const atributos=Object.fromEntries(['cor','efeito','acabamento'].filter(k=>typeof input[k]==='string'&&d.obrigatorios.includes(input[k].trim())).map(k=>[k,input[k].trim()]));
- return {...d,atributos,nexo:nexo??(d.intensidade<=2?'com_nexo':d.intensidade<=3?'medio':'quase_sem_nexo'),intensidade:nexo===undefined?d.intensidade:niveis[nexo]};
+ return {...d,atributos,associacoes:validarAssociacoes(input.associacoes??[]),nexo:nexo??(d.intensidade<=2?'com_nexo':d.intensidade<=3?'medio':'quase_sem_nexo'),intensidade:nexo===undefined?d.intensidade:niveis[nexo]};
 }
 // Raciocínios autônomos, com remate semântico. Não são cópias das favoritas.
 const especiais={
@@ -122,6 +123,15 @@ function escolher(d,opcoes){
  const {seed,anteriores=[],historico=[]}=opcoes;
  if(!Array.isArray(anteriores)||!Array.isArray(historico))throw new EntradaInvalida('historico','Informe listas de histórico.');
  const r=aleatorio(seed);
+ if(!opcoes.semAncoras && opcoes.usarDigressao!==false){
+  const raizes=raizesDigressao(d);
+  if(raizes.length&&(opcoes.usarDigressao===true||r()<.35)){
+   const pool=[...raizes,...raizes.filter(x=>x.custom),...raizes.filter(x=>x.custom),...raizes.filter(x=>x.custom)];
+   const raizDigressao=pick(pool,r);
+   const novo=gerarAncorado(d,r,{...opcoes,raizDigressao},VERSION);
+   if(novo.percursos?.length)return novo;
+  }
+ }
  if(temAncoras(d)&&!opcoes.semAncoras){
   const novo=gerarAncorado(d,r,opcoes,VERSION);
   // Retain earlier genuinely grounded plans, never the deleted append-only fallback.
@@ -167,7 +177,7 @@ function escolher(d,opcoes){
   const h=p.composto?humorComposto(p,d,r):humorDoPlano(p,d,r);
   const comp=compor(d,h,p,r),texto=comp.texto;
   if(!verificar(texto,d).ok)continue;
-  const c={...comp,...h,ideia:p.ideia,foco:p.tema,nexo:d.nexo,contextual:true,origem:'relacao_profissional',versao:VERSION,ramo:'profissional_053',repetido:vistos.has(texto)};
+  const c={...comp,...h,ideia:p.ideia,foco:p.tema,nexo:d.nexo,contextual:true,origem:'relacao_profissional',versao:VERSION,ramo:'profissional_054',repetido:vistos.has(texto)};
   let s=(p.forte?1.8:0)+(p.composto?2.4:0)+(comp.integracao?0.8:0)+Math.min(7,-Math.log(-Math.log(Math.max(r(),1e-12)))*1.2);
   if(c.repetido)s-=10000;
   if(opcoes.aberturasLote?.includes(c.abertura))s-=20;
@@ -190,9 +200,10 @@ export function gerarVariacoes(input,opcoes={}){
  if(opcoes.historico!==undefined&&!Array.isArray(opcoes.historico)||opcoes.anteriores!==undefined&&!Array.isArray(opcoes.anteriores))throw new EntradaInvalida('historico','Informe listas de histórico.');
  const d=contexto(input),h=[...(opcoes.historico??[])],a=[...(opcoes.anteriores??[])],resultados=[];
  const r=aleatorio(opcoes.seed);
+ const alvo=raizesDigressao(d).length?Math.floor(r()*3):-1;
  for(let i=0;i<3;i++){
-  let out=escolher(d,{...opcoes,seed:Math.floor(r()*4294967296),historico:h,anteriores:a,aberturasLote:resultados.map(x=>x.abertura),resultadosLote:resultados});
-  for(let j=0;j<12&&resultados.some(x=>x.texto===out.texto);j++)out=escolher(d,{...opcoes,seed:Math.floor(r()*4294967296),historico:h,anteriores:a,aberturasLote:resultados.map(x=>x.abertura),resultadosLote:resultados});
+  let out=escolher(d,{...opcoes,seed:Math.floor(r()*4294967296),historico:h,anteriores:a,aberturasLote:resultados.map(x=>x.abertura),resultadosLote:resultados,usarDigressao:i===alvo});
+  for(let j=0;j<12&&resultados.some(x=>x.texto===out.texto);j++)out=escolher(d,{...opcoes,seed:Math.floor(r()*4294967296),historico:h,anteriores:a,aberturasLote:resultados.map(x=>x.abertura),resultadosLote:resultados,usarDigressao:i===alvo});
   if(resultados.some(x=>x.texto===out.texto))throw new EntradaInvalida('resultado','O repertório atual não conseguiu produzir três alternativas distintas.');
   resultados.push(out);h.push(out);a.push(out.texto);
  }
